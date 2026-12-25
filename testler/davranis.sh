@@ -18,6 +18,8 @@ if [ "${PARCA:-resim}" = resim ]; then
   tus ctrl+s; sleep .9; cp "$G"/ev/r/*/*.png "$C/kayit.png"; esit "Enter yazıyı bitirir, Ctrl+S kaydeder" 1 "$(find "$G/ev/r" -name '*.png' | wc -l)"
   esit "kutu resme işlenir" FF4D3D "$(renk kayit 60,100)"
   esit "gizlenen yazı okunmaz" "" "$(magick "$C/kayit.png" -crop 540x130+105+185 +repage "$C/g.png"; tesseract "$C/g.png" - 2>/dev/null | grep -o Snare)"
+  cek kart; snare ac; sleep .9; tus enter :150 enter; sleep .9; pano kartsiz >/dev/null
+  esit "kayıt kartı çıkar, sonraki görüntüye girmez" "evet 000000" "$([ "$(renk kart 960,900)" != 000000 ] && echo evet) $(renk kartsiz 960,900)"
   snare ac; sleep .7; sec; tus 3; fare 560 340 bas :40 740 460 :40 birak :100; tus ctrl+z :80 enter; sleep .7; pano geri >/dev/null
   esit "geri alınan işaret çıkmaz" 256D85 "$(renk geri 60,100)"
   snare ac; sleep .7; sec; tus sag asagi shift+sag ctrl+shift+sag enter; sleep .7
@@ -30,9 +32,13 @@ if [ "${PARCA:-resim}" = resim ]; then
 else
   snare ac; sleep .8; sec; tus ctrl+r; sleep 1.5; cek kayitta; fare 800 500 :200 900 600 :1800; snare ac; sleep 2; cek kayit-sonu; sleep .5
   V="$(find "$G/ev/v" -name '*.mp4' | head -1)"; cp "$V" "$C/kayit.mp4" 2>/dev/null
+  fare 1199 932 :80 sol :400; esit "Klasörde aç dosyayı gösterir" 1 "$(grep -c "ShowItems ass 1 file://.*Ekran%20kayd%C4%B1.*mp4" "$C/baslatilan.txt")"
+  cek kart-kapandi; esit "tıklayınca kart kapanır" 000000 "$(renk kart-kapandi 960,900)"
   esit "alan videosu" "h264,700,460" "$(ffprobe -v error -select_streams v -show_entries stream=codec_name,width,height -of csv=p=0 "$V" 2>/dev/null)"
   esit "süre makul" evet "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V" 2>/dev/null | awk '{print ($1>1 && $1<8) ? "evet" : $1}')"
   ffmpeg -y -v error -i "$V" -frames:v 1 "$C/kare.png"; esit "çerçeve videoya girmez" evet "$([ "$(renk kare 1,200)" != FF4D3D ] && echo evet)"
   snare ac; sleep .8; cek yeniden; esit "kayıttan sonra yeniden açılır" evet "$([ "$(renk yeniden 20,20)" != "" ] && echo evet)"; tus esc
+  snare ac; sleep .8; sec; tus ctrl+r; sleep 1.5; snare ac; sleep 2.5; fare 1308 932 :80 sol :400
+  esit "Oynat videoyu açar" 1 "$(grep -c 'xdg-open .*mp4' "$C/baslatilan.txt")"
 fi
 esit "arayüzde hata yok" "" "$(grep -E 'TypeError|ReferenceError|Error:|is not (defined|a function|a type)' "$C/snare.log" | head -3)"

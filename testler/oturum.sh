@@ -16,6 +16,7 @@ for f in applications icons vantage; do [ -e "$D/$f" ] && ln -s "$D/$f" "$G/data
 [ -S "$XDG_RUNTIME_DIR/pipewire-0" ] && ln -s "$XDG_RUNTIME_DIR/pipewire-0" "$G/calisma/pipewire-0"
 # Başlatma isteklerini yakalar
 printf '#!/bin/sh\necho "$@" >> "%s/baslatilan.txt"\n' "$C" > "$G/bin/systemd-run"; chmod +x "$G/bin/systemd-run"; : > "$C/baslatilan.txt"
+printf '#!/bin/sh\ncase "$*" in *ShowItems*) echo "$@" >> "%s/baslatilan.txt" ;; *) exec /usr/bin/busctl "$@" ;; esac\n' "$C" > "$G/bin/busctl"; chmod +x "$G/bin/busctl"
 # Kayıtlar gerçek Resimler/Videolar klasörüne düşmesin
 mkdir -p "$G"/ev/{r,v}; printf 'XDG_PICTURES_DIR="%s/ev/r"\nXDG_VIDEOS_DIR="%s/ev/v"\n' "$G" "$G" > "$G/config/user-dirs.dirs"
 cat > "$G/pencere.qml" <<'Q'

@@ -10,7 +10,6 @@ Window {
     id: kok
     property string durum: "kapali"
     property string ileti: ""
-    property string iletiYolu: ""
     readonly property bool secimde: durum === "secim"
     visible: durum !== "kapali" || ileti !== ""
     color: "transparent"; title: "Snare"
@@ -38,13 +37,14 @@ Window {
         if (durum === "kayit") return kayit.dur()
         if (durum === "secim") return kapat()
         if (durum !== "kapali" || bekliyor) return
-        bekliyor = true; ileti = ""
-        // Kendi bildirimimiz görüntüye girmesin diye bir kare beklenir.
+        // Kendi bildirimimiz görüntüye girmesin diye beklenir; kartın kapanışını KWin canlandırır, daha uzun sürer.
+        cekim.interval = sonuc.visible ? 260 : 30
+        bekliyor = true; ileti = ""; sonuc.visible = false
         cekim.start()
     }
     Timer { id: cekim; interval: 30; onTriggered: { kok.pencereler = yerler.liste(Qt.rect(kok.Screen.virtualX, kok.Screen.virtualY, kok.Screen.width, kok.Screen.height)); Depo.cagir({ k: "yakala" }) } }
     function kapat() { durum = "kapali"; if (goruntu) Depo.cagir({ k: "sil", yol: goruntu }); goruntu = ""; s = null; imlecte = null; isaretler = []; cizilen = null; cubuk.arac = ""; yaz.birak() }
-    function bildir(m, yol) { ileti = m; iletiYolu = yol ?? ""; iletiSure.restart() }
+    function bildir(m) { ileti = m; iletiSure.restart() }
     Timer { id: iletiSure; interval: 2200; onTriggered: kok.ileti = "" }
 
     Connections {
@@ -56,14 +56,15 @@ Window {
             case "goruntu": kok.bekliyor = false; kok.goruntu = o.yol; kok.ekranAdi = o.ekran; kok.olcek = o.olcek || 1; kok.durum = "secim"; alan.forceActiveFocus(); return
             case "hata": kok.bekliyor = false; if (kok.durum === "isleniyor") kok.durum = "kapali"; return kok.bildir(o.metin)
             case "kopyalandi": return kok.bildir("Kopyalandı")
-            case "kaydedildi": return kok.bildir("Kaydedildi: " + o.v.yol.split("/").pop())
+            case "kaydedildi": return sonuc.goster("Görüntü kaydedildi", o.v, false)
             case "okundu": return kok.bildir((o.v.turkcesiz ? "Yazı kopyalandı (Türkçe harfler için tesseract-data-tur gerekli): " : "Yazı kopyalandı: ") + o.v.metin.replace(/\s+/g, " ").slice(0, 60))
-            case "video": kok.durum = "kapali"; return kok.bildir("Video kaydedildi: " + o.v.yol.split("/").pop())
+            case "video": kok.durum = "kapali"; return sonuc.goster(o.v.ham ? "Video kırpılamadı, tam ekran kaydı saklandı" : "Video kaydedildi", o.v, true)
             }
         }
     }
     Component.onCompleted: Arka.hazir()
     Pencereler { id: yerler }
+    Sonuc { id: sonuc }
 
     function ciktiAl(sonra) {
         yaz.bitir()

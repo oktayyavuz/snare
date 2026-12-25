@@ -6,7 +6,7 @@ KDE Plasma 6 için ekran görüntüsü ve ekran kaydı. Donmuş ekranda seç, ol
 
 - Alan sürükle, bir pencereye tıkla ya da tüm ekran için Enter'a bas. Oklar seçimi kaydırır, Shift+oklar boyutlandırır.
 - Ok, kalem, kutu, vurgu, gizleme, numara ve yazı (1-7 tuşları). Gizleme ayrıntıyı gerçekten atar: alan kaydedilmeden önce 16 piksellik karelere indirilir.
-- Enter kopyalar, Ctrl+S Resimler'e kaydeder, Ctrl+T seçimdeki yazıyı kopyalar (Tesseract), Ctrl+R yalnız o alanı bilgisayarın sesiyle MP4 olarak kaydeder. Bitirmek için yeniden Print.
+- Enter kopyalar, Ctrl+S Resimler'e kaydeder, Ctrl+T seçimdeki yazıyı kopyalar (Tesseract), Ctrl+R yalnız o alanı bilgisayarın sesiyle MP4 olarak kaydeder. Bitirmek için yeniden Print. Kaydedince dosyanın yeri görünür; oradan klasöründe açabilir ya da oynatabilirsin.
 
 ## Kurulum
 

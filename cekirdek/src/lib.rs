@@ -39,6 +39,16 @@ fn tarih() -> String { Command::new("date").arg("+%Y-%m-%d %H.%M.%S").output().m
 pub fn bos_ad(d: &Path, ad: &str, uzanti: &str) -> PathBuf {
     (1..).map(|n| d.join(if n == 1 { format!("{ad}.{uzanti}") } else { format!("{ad} ({n}).{uzanti}") })).find(|y| !y.exists()).unwrap()
 }
+/// Arayüze dosyanın yolunu, bir de ev klasörünü ~ yapan okunur halini verir.
+fn kayit(y: &Path) -> Value {
+    let ev = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let yer = y.strip_prefix(&ev).ok().filter(|_| !ev.as_os_str().is_empty()).map_or_else(|| y.display().to_string(), |k| format!("~/{}", k.display()));
+    json!({ "yol": y.to_string_lossy(), "yer": yer })
+}
+/// Dosya yöneticisine verilecek adres; harf ve rakam dışındakiler kaçırılır.
+pub fn adres(y: &str) -> String {
+    y.bytes().fold("file://".to_string(), |mut a, b| { if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) { a.push(b as char) } else { a += &format!("%{b:02X}") } a })
+}
 fn tasi(k: &Path, h: &Path) -> std::io::Result<()> { fs::rename(k, h).or_else(|_| { fs::copy(k, h)?; fs::remove_file(k) }) }
 
 fn pano(veri: Vec<u8>, tur: &str) -> Result<(), String> {
@@ -92,11 +102,12 @@ fn video(i: &Value) -> Result<Value, String> {
     let o = Command::new("ffmpeg").args(video_komutu(v, ses, alan, &h)).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
     if !o.status.success() {
         // Kırpma başarısızsa ham kayıt kaybolmasın.
-        let _ = fs::remove_file(&hedef); let ham = bos_ad(&d, &format!("Ekran kaydı {} (tam ekran)", tarih()), "mp4"); let _ = tasi(Path::new(v), &ham);
-        return Err(format!("Video işlenemedi, ham kayıt duruyor: {}", ham.display()));
+        let _ = fs::remove_file(&hedef); let ham = bos_ad(&d, &format!("Ekran kaydı {} (tam ekran)", tarih()), "mp4");
+        tasi(Path::new(v), &ham).map_err(|e| format!("Video işlenemedi: {e}"))?;
+        let mut c = kayit(&ham); c["ham"] = json!(true); return Ok(c);
     }
     let _ = fs::remove_file(v); if let Some(s) = ses { let _ = fs::remove_file(s); }
-    Ok(json!({ "yol": h }))
+    Ok(kayit(&hedef))
 }
 
 /// Uzun sürenler ayrı iş parçacığında yapılır, sonuç `olay` ile döner.
@@ -110,11 +121,12 @@ pub fn cagir(i: Value, olay: fn(Value)) -> Value {
         "kopyala" => { thread::spawn(move || { let b = fs::read(&yol); let _ = fs::remove_file(&yol); don("kopyalandi", b.map_err(|e| e.to_string()).and_then(|b| pano(b, "image/png")).map(|_| Value::Null)) }); Value::Null }
         "kaydet" => { thread::spawn(move || {
             let h = bos_ad(&klasor("PICTURES", "Ekran Görüntüleri"), &format!("Ekran görüntüsü {}", tarih()), "png");
-            don("kaydedildi", tasi(Path::new(&yol), &h).map(|_| json!({ "yol": h.to_string_lossy() })).map_err(|e| e.to_string()))
+            don("kaydedildi", tasi(Path::new(&yol), &h).map(|_| kayit(&h)).map_err(|e| e.to_string()))
         }); Value::Null }
         "oku" => { thread::spawn(move || { let r = oku(Path::new(&yol)); let _ = fs::remove_file(&yol); don("okundu", r) }); Value::Null }
         "video" => { thread::spawn(move || don("video", video(&i))); Value::Null }
-        "goster" => { let _ = Command::new("busctl").args(["--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1", "ShowItems", "ass", "1", &format!("file://{yol}"), ""]).spawn().map(|mut p| thread::spawn(move || p.wait())); Value::Null }
+        "ac" => { let _ = Command::new("systemd-run").args(["--user", "--collect", "--quiet", "--property=ExitType=cgroup", "xdg-open", &yol]).spawn().map(|mut p| thread::spawn(move || p.wait())); Value::Null }
+        "goster" => { let _ = Command::new("busctl").args(["--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1", "ShowItems", "ass", "1", &adres(&yol), ""]).spawn().map(|mut p| thread::spawn(move || p.wait())); Value::Null }
         _ => json!({ "hata": "bilinmeyen istek" }),
     }
 }
@@ -135,6 +147,10 @@ mod testler {
         let d = std::env::temp_dir().join(format!("snare-{}", std::process::id())); fs::create_dir_all(&d).unwrap();
         let a = bos_ad(&d, "x", "png"); fs::write(&a, "").unwrap();
         assert!(bos_ad(&d, "x", "png").ends_with("x (2).png")); fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn adres_kacirir() {
+        assert_eq!(adres("/a b/kaydı %1.mp4"), "file:///a%20b/kayd%C4%B1%20%251.mp4");
     }
     #[test]
     fn kirpma() {

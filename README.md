@@ -6,7 +6,7 @@ Screenshots and screen recording for KDE Plasma 6. Select on the frozen screen, 
 
 - Drag an area, click a window, or press Enter for the whole screen. Arrows nudge the selection, Shift+arrows resize it.
 - Arrow, pen, box, highlight, hide, number and text (keys 1-7). Hiding throws the detail away: the area is shrunk to 16-pixel blocks before it is saved.
-- Enter copies, Ctrl+S saves to Pictures, Ctrl+T copies the text in the selection (Tesseract), Ctrl+R records only that area as an MP4 with system sound. Press Print again to stop.
+- Enter copies, Ctrl+S saves to Pictures, Ctrl+T copies the text in the selection (Tesseract), Ctrl+R records only that area as an MP4 with system sound. Press Print again to stop. After saving, a card shows where the file went, with buttons to open its folder or play it.
 
 ## Install
 
