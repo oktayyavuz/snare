@@ -1,0 +1,9 @@
+[package]
+name = "snare-cekirdek"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+serde_json = "1"
+wl-clipboard-rs = "0.9"
