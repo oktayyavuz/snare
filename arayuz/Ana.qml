@@ -75,22 +75,28 @@ Window {
         if (!s || durum !== "secim") return
         if (is === "video") {
             const e = [s.x, s.y, s.w, s.h].map(n => Math.round(n)); kayitAlani = { x: e[0], y: e[1], w: e[2], h: e[3], o: olcek, tam: e[2] >= width - 1 && e[3] >= height - 1 }
-            const ad = ekranAdi; kapat(); durum = "kayit"; return kayit.basla(ad)
+            const ad = ekranAdi; kapat(); durum = "kayit"; kayitYukle.active = true; return kayit.basla(ad)
         }
         ciktiAl(yol => Depo.cagir({ k: is, yol: yol }))
     }
 
     // ---- video ----
     property var kayitAlani: null
-    Kayit {
-        id: kayit
-        onBasladi: if (kok.kayitAlani.tam) kok.bildir("Kayıt başladı, bitirmek için Print")
-        onBitti: {
-            const a = kok.kayitAlani; kok.durum = "isleniyor"
-            Depo.cagir({ k: "video", video: yol, ses: sesYolu, alan: a.tam ? null : [a.x * a.o, a.y * a.o, a.w * a.o, a.h * a.o] })
+    // Kayıt parçası video kütüphanelerini belleğe alır; yalnız gerektiğinde yüklenir.
+    Loader {
+        id: kayitYukle
+        active: false
+        sourceComponent: Kayit {
+            onBasladi: if (kok.kayitAlani.tam) kok.bildir("Kayıt başladı, bitirmek için Print")
+            onBitti: {
+                const a = kok.kayitAlani; kok.durum = "isleniyor"
+                Depo.cagir({ k: "video", video: yol, ses: sesYolu, alan: a.tam ? null : [a.x * a.o, a.y * a.o, a.w * a.o, a.h * a.o] })
+            }
+            onHata: m => { kok.durum = "kapali"; kok.bildir(m) }
         }
-        onHata: m => { kok.durum = "kapali"; kok.bildir(m) }
     }
+    readonly property Kayit kayit: kayitYukle.item
+    onDurumChanged: if (durum === "kapali") Qt.callLater(() => { if (durum === "kapali") kayitYukle.active = false })
     // Kaydedilen alanın dışında durur, görüntüye girmez.
     Rectangle { visible: kok.durum === "kayit" && !kok.kayitAlani.tam; x: (kok.kayitAlani?.x ?? 0) - 4; y: (kok.kayitAlani?.y ?? 0) - 4; width: (kok.kayitAlani?.w ?? 0) + 8; height: (kok.kayitAlani?.h ?? 0) + 8; color: "transparent"; border { width: 3; color: "#ff4d3d" } }
     Rectangle {
@@ -105,8 +111,8 @@ Window {
             id: sy
             anchors.centerIn: parent; spacing: 11
             Rectangle { visible: kok.durum === "kayit"; width: 12; height: 12; radius: 6; color: "#ff4d3d"; anchors.verticalCenter: parent.verticalCenter }
-            Yazi { id: syy; property int sn: 0; font { pixelSize: 17; weight: Font.DemiBold } text: kok.durum === "isleniyor" ? "Video hazırlanıyor" : !kayit.suruyor ? "Başlıyor" : Math.floor(sn / 60) + ":" + String(sn % 60).padStart(2, "0") + "   Bitirmek için Print" }
-            Timer { running: kayit.suruyor; interval: 250; repeat: true; triggeredOnStart: true; onTriggered: syy.sn = (Date.now() - kayit.baslangic) / 1000 }
+            Yazi { id: syy; property int sn: 0; font { pixelSize: 17; weight: Font.DemiBold } text: kok.durum === "isleniyor" ? "Video hazırlanıyor" : !kok.kayit?.suruyor ? "Başlıyor" : Math.floor(sn / 60) + ":" + String(sn % 60).padStart(2, "0") + "   Bitirmek için Print" }
+            Timer { running: kok.kayit?.suruyor ?? false; interval: 250; repeat: true; triggeredOnStart: true; onTriggered: syy.sn = (Date.now() - (kok.kayit?.baslangic ?? 0)) / 1000 }
         }
     }
 
