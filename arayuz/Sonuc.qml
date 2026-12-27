@@ -11,7 +11,8 @@ Window {
     property string yol
     property string yer
     property bool video: false
-    function goster(b, v, vid) { baslik = b; yol = v.yol; yer = v.yer; video = vid; visible = true }
+    property bool trimVar: false
+    function goster(b, v, vid) { baslik = b; yol = v.yol; yer = v.yer; video = vid; trimVar = vid && Depo.cagir({ k: "trim-var" }) === true; visible = true }
     function yap(is) { Depo.cagir({ k: is, yol: yol }); visible = false }
     // Ana pencere gizliyken de görünsün
     transientParent: null
@@ -49,7 +50,8 @@ Window {
                 Yazi { text: k.yer; width: Math.min(implicitWidth, 620); elide: Text.ElideMiddle; opacity: .78; font.pixelSize: 15 }
             }
             Item { width: 8; height: 1 }
-            Dugme { ad: "Klasörde aç"; asil: true; onTiklandi: k.yap("goster") }
+            Dugme { ad: "Kes, küçült"; visible: k.trimVar; asil: true; onTiklandi: k.yap("trim") }
+            Dugme { ad: "Klasörde aç"; asil: !k.trimVar; onTiklandi: k.yap("goster") }
             Dugme { ad: k.video ? "Oynat" : "Aç"; onTiklandi: k.yap("ac") }
             Rectangle {
                 width: 36; height: 44; radius: 9; color: kf.containsMouse ? "#1cffffff" : "transparent"; anchors.verticalCenter: parent.verticalCenter

@@ -110,6 +110,7 @@ fn video(i: &Value) -> Result<Value, String> {
     Ok(kayit(&hedef))
 }
 
+fn trim() -> Option<PathBuf> { [std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/bin/trim")), Some("/usr/bin/trim".into())].into_iter().flatten().find(|y| y.exists()) }
 /// Uzun sürenler ayrı iş parçacığında yapılır, sonuç `olay` ile döner.
 pub fn cagir(i: Value, olay: fn(Value)) -> Value {
     let y = |k: &str| i[k].as_str().unwrap_or("").to_string();
@@ -126,6 +127,9 @@ pub fn cagir(i: Value, olay: fn(Value)) -> Value {
         "oku" => { thread::spawn(move || { let r = oku(Path::new(&yol)); let _ = fs::remove_file(&yol); don("okundu", r) }); Value::Null }
         "video" => { thread::spawn(move || don("video", video(&i))); Value::Null }
         "ac" => { let _ = Command::new("systemd-run").args(["--user", "--collect", "--quiet", "--property=ExitType=cgroup", "xdg-open", &yol]).spawn().map(|mut p| thread::spawn(move || p.wait())); Value::Null }
+        // Trim kuruluysa kaydedilen video oradan kesilip küçültülebilir.
+        "trim-var" => json!(trim().is_some()),
+        "trim" => { if let Some(t) = trim() { let _ = Command::new("systemd-run").args(["--user", "--collect", "--quiet", "--property=ExitType=cgroup"]).arg(t).arg(&yol).spawn().map(|mut p| thread::spawn(move || p.wait())); } Value::Null }
         "goster" => { let _ = Command::new("busctl").args(["--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1", "ShowItems", "ass", "1", &adres(&yol), ""]).spawn().map(|mut p| thread::spawn(move || p.wait())); Value::Null }
         _ => json!({ "hata": "bilinmeyen istek" }),
     }
